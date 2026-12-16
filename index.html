@@ -105,7 +105,7 @@ footer .hint{margin-left:auto;text-align:right}
 #load{position:fixed;inset:0;display:grid;place-items:center;background:#f1efea;z-index:9;transition:opacity .8s}
 #load div{width:220px;text-align:center}#load i{display:block;height:2px;background:#d6d1ca;margin-top:10px}#load b{display:block;height:100%;width:0;background:var(--red);transition:width .2s}
 #err{display:none;position:fixed;left:16px;top:90px;z-index:20;background:#fff;padding:8px 12px;border:1px solid var(--red);font-size:12px}
-@media(max-width:760px){footer{justify-content:flex-end}#filters{top:auto;bottom:130px;right:auto;left:16px;transform:none;flex-direction:row;flex-wrap:wrap;gap:4px 14px;max-width:calc(100% - 32px)}#clock,footer .hint,#sub{display:none}#warpc{bottom:76px}#zoomc{bottom:114px}#info{bottom:164px}}
+@media(max-width:760px){#walk{left:clamp(12px,3vw,32px);justify-content:space-between;pointer-events:none}#walk .ptr{pointer-events:auto}footer{justify-content:flex-end}#filters{top:auto;bottom:130px;right:auto;left:16px;transform:none;flex-direction:row;flex-wrap:wrap;gap:4px 14px;max-width:calc(100% - 32px)}#clock,footer .hint,#sub{display:none}#warpc{bottom:76px}#zoomc{bottom:114px}#info{bottom:164px}}
 </style>
 <div id="filters" class="ui" role="group" aria-label="Categories"></div>
 <footer class="ui d-ui"><span>2026 © Engy El Shenawy</span><span class="hint">Scroll or drag to drift<br>through the work</span></footer>
