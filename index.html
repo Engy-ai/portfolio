@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Engy El Shenawy — engys.lab</title>
+<meta name="description" content="Portfolio of Engy El Shenawy, multimedia visual designer and creative technologist in Berlin: experimental 3D animation, research, civic tech and visual identity.">
+<meta name="claude:search" content="A 3D portfolio website of a Berlin visual designer. It opens in a circular gallery hallway where visitors walk along the wall of works, read wall texts and bend the view with a warp slider. A Deconstruct button lifts the camera out over the hallway like an architectural model, the works float up off the walls and swirl into a spiral of cards around a liquid iridescent blob in a white void, with category filters, and white project panels. Reconstruct plays it back.">
+
+
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+@font-face{font-family:'Uncut Sans';src:url(fonts/UncutSans-Regular.woff2) format('woff2'),url(fonts/UncutSans-Regular.woff) format('woff');font-weight:400;font-display:swap}
+@font-face{font-family:'Uncut Sans';src:url(fonts/UncutSans-Medium.woff2) format('woff2'),url(fonts/UncutSans-Medium.woff) format('woff');font-weight:500;font-display:swap}
+@font-face{font-family:'Uncut Sans';src:url(fonts/UncutSans-Semibold.woff2) format('woff2'),url(fonts/UncutSans-Semibold.woff) format('woff');font-weight:600 800;font-display:swap}
+:root{color-scheme:light;--ink:#141414;--mute:#8a857f;--red:#c12aba;--paper:#fbfaf8}
+*{box-sizing:border-box;min-width:0}
+html,body{font-synthesis:none;margin:0;height:100%;overflow:hidden;background:#f1efea;color:var(--ink);font:14px/1.5 'Uncut Sans',system-ui,sans-serif}
+canvas{display:block;touch-action:none}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--red);outline-offset:3px}
+a{color:inherit;text-decoration-color:var(--red);text-underline-offset:3px}
+.ui{font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.03em}
+.g-ui,.d-ui{transition:opacity .6s}
+body:not([data-mode=g]) .g-ui,body:not([data-mode=d]) .d-ui{opacity:0!important;pointer-events:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* interface text inverts against whatever is behind it */
+header,#filters,footer,#walk,#mode,#sub{mix-blend-mode:difference;--ink:#fff;--mute:#757a80;--red:#3ed545;color:var(--ink)}
+#sub{color:#aaaeb2!important}
+#warpc{color:#141414}#warpc input{accent-color:#c12aba!important}
+#mode:hover,#dnav a:hover,#dnav button:hover,#filters button:hover{color:var(--red)}
+#avatar{position:fixed;left:clamp(14px,2.5vw,32px);top:14px;width:clamp(32px,3.4vw,40px);height:clamp(32px,3.4vw,40px);border-radius:50%;object-fit:cover;z-index:4;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+header h1{padding-left:calc(clamp(32px,3.4vw,40px) + 10px)}
+</style>
+</head>
+<body data-mode="g">
+
+<style>
+#scene{position:fixed;inset:0;transition:filter .6s ease}
+body.open #scene{filter:blur(10px) saturate(.8)}
+.glow{position:fixed;pointer-events:none;border-radius:50%;filter:blur(60px);opacity:.55;z-index:1;mix-blend-mode:multiply}
+#g1{width:46vw;height:22vh;left:-10vw;top:-12vh;background:radial-gradient(#9cc7ff,#fff0 70%)}
+#g2{width:40vw;height:20vh;right:-8vw;top:-10vh;background:radial-gradient(#ffb3e9,#fff0 70%)}
+#g3{width:50vw;height:22vh;left:20vw;bottom:-14vh;background:radial-gradient(#ffd49c,#fff0 70%)}
+#g4{width:30vw;height:20vh;right:-6vw;bottom:-10vh;background:radial-gradient(#b6ffcf,#fff0 70%)}
+header{position:fixed;inset:0 0 auto;display:flex;align-items:flex-start;gap:18px;padding:16px clamp(14px,2.5vw,32px);z-index:3;pointer-events:none}
+header>*{pointer-events:auto}
+h1{font:500 clamp(24px,3vw,32px)/1 'Space Grotesk',system-ui,sans-serif;letter-spacing:-.03em;margin:0;white-space:nowrap}
+h1 span{color:var(--red)}
+#sub{position:fixed;left:clamp(12px,3vw,32px);bottom:calc(clamp(14px,3vw,30px) + 86px);margin:0;font-size:13px;line-height:1.45;z-index:3;pointer-events:none}
+#clock{color:var(--mute);margin-top:6px}#clock b{color:var(--ink);font-weight:600}
+.right{margin-left:auto;position:relative}
+#dnav{display:flex;gap:22px;white-space:nowrap}#dnav a,#dnav button{text-decoration:none;padding:10px 0}#dnav a:hover,#dnav button:hover{color:var(--red)}
+
+</style>
+<div id="scene"></div>
+<img id="avatar" src="img/avatar.webp" alt="" width="40" height="40">
+<div class="glow d-ui" id="g1"></div><div class="glow d-ui" id="g2"></div><div class="glow d-ui" id="g3"></div><div class="glow d-ui" id="g4"></div>
+<header>
+  <div><h1>engys<span>.</span>lab<span id="h1b" style="color:inherit;display:block"></span></h1>
+    <p id="clock" class="ui d-ui">Berlin <b id="time"></b><br>Cairo <b id="timeC"></b></p></div>
+  <div class="right">
+    <nav id="dnav" class="ui d-ui"><button id="nav-about">About</button><a href="https://www.instagram.com/engys.lab/" target="_blank" rel="noopener">Instagram ↗</a></nav>
+  </div>
+</header>
+
+<style>
+#filters{position:fixed;right:clamp(16px,6vw,110px);top:50%;transform:translateY(-50%);z-index:3;display:flex;flex-direction:column;gap:2px;background:none;padding:10px 0;transition:opacity .6s}
+body[data-mode=t] #filters{opacity:0;pointer-events:none}
+body[data-mode=g] #filters{top:16px;right:clamp(14px,2.5vw,32px);transform:none;flex-direction:row;flex-wrap:wrap;justify-content:flex-end;gap:2px 18px;max-width:calc(100% - 300px);background:none;box-shadow:none;backdrop-filter:none;padding:6px 0}
+@media(max-width:760px){body[data-mode=g] #filters{top:100px;bottom:auto;left:16px;right:16px;max-width:none;justify-content:flex-start}}
+#filters button{display:flex;align-items:center;gap:8px;padding:5px 0;color:var(--mute);text-align:left;min-height:28px}
+#filters button::before{content:'';width:0;height:0;border-left:6px solid var(--ink);border-block:4px solid transparent;opacity:0;transition:.3s}
+#filters button[aria-pressed=true]{color:var(--ink)}#filters button[aria-pressed=true]::before{opacity:1}
+#filters button:hover{color:var(--ink)}
+footer{position:fixed;inset:auto 0 0;display:flex;align-items:center;padding:16px clamp(16px,2.5vw,32px);z-index:3;color:var(--mute);pointer-events:none}
+footer>*{pointer-events:auto}
+footer .hint{margin-left:auto;text-align:right}
+#mode{position:fixed;left:50%;bottom:clamp(14px,3vw,30px);transform:translateX(-50%);z-index:5;background:transparent;color:var(--ink);border:1.5px solid var(--ink);font:500 16px/1 'Space Grotesk',system-ui,sans-serif;letter-spacing:-.01em;padding:12px 24px;border-radius:999px;display:flex;align-items:center;gap:10px;transition:transform .3s,color .3s,border-color .3s,opacity .4s}
+#mode:hover{transform:translateX(-50%) scale(1.04);color:var(--red);border-color:var(--red)}
+#mode[disabled]{opacity:.35;pointer-events:none}
+#mode i{width:9px;height:9px;border-radius:50%;visibility:hidden}
+#modeDot{position:fixed;left:-20px;top:-20px;width:9px;height:9px;border-radius:50%;background:#c12aba;z-index:6;pointer-events:none;transition:opacity .4s}
+#tip{position:fixed;z-index:4;pointer-events:none;background:var(--ink);color:#fff;padding:4px 8px;border-radius:3px;opacity:0;transition:opacity .2s;white-space:nowrap}
+#info{position:fixed;left:clamp(12px,3vw,32px);bottom:calc(clamp(14px,3vw,30px) + 136px);width:min(440px,calc(100vw - 24px));background:var(--paper);border-radius:6px;box-shadow:0 10px 40px rgba(0,0,0,.15);z-index:4;transform:translateY(20px);opacity:0;pointer-events:none;transition:.35s;display:flex;flex-direction:column;max-height:min(60vh,560px)}
+#info.on{transform:none;opacity:1;pointer-events:auto}
+#info .txt{overflow-y:auto;padding:18px 20px 6px}
+#info small{color:var(--red);font-weight:600;font-size:13px}
+#info h2{font:500 25px/1.08 'Space Grotesk',system-ui,sans-serif;letter-spacing:-.02em;margin:4px 0 6px}
+#info .m{font-size:14px;color:#6b6660;margin:0 0 10px}
+#info p{margin:0 0 10px;font-size:15px;color:#2f2c29}
+#info .links{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;font-weight:500;margin-bottom:8px}
+#info .row{display:flex;gap:6px;padding:10px 20px 14px;align-items:center;border-top:1px solid #e6e1da}
+#info .row #back{padding:0 14px;height:40px;border-radius:6px;background:#ece8e2;font-size:14px;font-weight:500}
+#info .row span{margin-left:auto;font-size:13px;color:#77726c}
+#warpc{position:fixed;left:clamp(12px,3vw,32px);bottom:clamp(14px,3vw,30px);height:46px;display:flex;align-items:center;gap:10px;background:none;padding:0;font-size:14px;font-weight:600;z-index:3}
+#warpc input{width:120px;accent-color:#c12aba;height:28px}
+#zoomc{position:fixed;left:clamp(12px,3vw,32px);bottom:calc(clamp(14px,3vw,30px) + 38px);height:46px;display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600;z-index:3;color:#141414}
+#zoomc input{width:120px;accent-color:#c12aba;height:28px}
+#walk{position:fixed;right:clamp(12px,3vw,32px);bottom:clamp(14px,3vw,30px);height:46px;display:flex;align-items:center;gap:6px;z-index:3}
+.ptr{width:44px;height:40px;display:grid;place-items:center;border-radius:6px}.ptr:hover::before{border-left-color:var(--red)}
+.ptr::before{content:"";border-left:8px solid var(--ink);border-block:6px solid transparent}.ptr.l::before{transform:scaleX(-1)}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:#f1efea;z-index:9;transition:opacity .8s}
+#load div{width:220px;text-align:center}#load i{display:block;height:2px;background:#d6d1ca;margin-top:10px}#load b{display:block;height:100%;width:0;background:var(--red);transition:width .2s}
+#err{display:none;position:fixed;left:16px;top:90px;z-index:20;background:#fff;padding:8px 12px;border:1px solid var(--red);font-size:12px}
+@media(max-width:760px){#filters{top:auto;bottom:130px;right:auto;left:16px;transform:none;flex-direction:row;flex-wrap:wrap;gap:4px 14px;max-width:calc(100% - 32px)}#clock,footer .hint,#sub{display:none}#warpc{bottom:76px}#zoomc{bottom:114px}#info{bottom:164px}}
+</style>
+<div id="filters" class="ui" role="group" aria-label="Categories"></div>
+<footer class="ui d-ui"><span>2026 © Engy El Shenawy</span><span class="hint">Scroll or drag to drift<br>through the work</span></footer>
+<p id="sub" class="g-ui">Drag to walk along the walls.<br>Click a work or wall text to read more.</p>
+<label id="zoomc" class="g-ui"><span>Zoom</span><input id="zoom" type="range" min="0" max="100" value="0" aria-label="Zoom"></label>
+<label id="warpc" class="g-ui"><span>Warp</span><input id="warp" type="range" min="0" max="100" value="60" aria-label="Warp amount"></label>
+<button id="mode" disabled><i></i><span id="modeL">Deconstruct</span></button>
+<span id="modeDot" aria-hidden="true"></span>
+<aside id="info" class="g-ui" aria-live="polite">
+  <div class="txt"><small id="icat"></small><h2 id="ititle"></h2><p class="m" id="imeta"></p><div id="itext"></div><div class="links" id="ilinks"></div></div>
+  <div class="row"><button id="prev" class="ptr l" aria-label="Previous"></button><button id="next" class="ptr" aria-label="Next"></button><button id="back">Step back</button><span id="icount"></span></div>
+</aside>
+<div id="walk" class="g-ui"><button id="wl" class="ptr l" aria-label="Walk left"></button><button id="wr" class="ptr" aria-label="Walk right"></button></div>
+<div id="tip" class="ui"></div>
+<div id="load"><div class="ui">Hanging 199 works · <span id="pct">0</span>%<i><b id="bar"></b></i></div></div>
+<p id="err"></p>
+
+<style>
+#modal{position:fixed;z-index:6;background:#fff;border-radius:10px;box-shadow:0 30px 80px rgba(0,0,0,.18);overflow:hidden;display:none;
+ transition:left .55s cubic-bezier(.7,0,.2,1),top .55s cubic-bezier(.7,0,.2,1),width .55s cubic-bezier(.7,0,.2,1),height .55s cubic-bezier(.7,0,.2,1),border-radius .55s}
+#modal .in{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);opacity:0;transition:opacity .35s}
+#modal.full .in{opacity:1;transition-delay:.35s}
+#modal .l{padding:clamp(20px,3vw,40px);display:flex;flex-direction:column;overflow-y:auto}
+#modal .x{width:36px;height:36px;border-radius:6px;background:#f2f0ed;font-size:16px;margin-bottom:28px;flex:none}
+#modal h2{font:500 clamp(28px,2.9vw,44px)/1.02 'Space Grotesk',system-ui,sans-serif;letter-spacing:-.03em;text-transform:uppercase;margin:0 0 16px;overflow-wrap:break-word;hyphens:auto}
+#modal .d p{margin:0 0 .9em;max-width:52ch;font-size:14px;color:#3b3835}
+#modal .links{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:6px;font-size:13px;font-weight:500}
+#modal dl{margin:auto 0 0;padding-top:28px;display:grid;grid-template-columns:90px minmax(0,1fr);gap:6px 12px}
+#modal dt{color:var(--mute)}#modal dd{margin:0}
+#modal .r{overflow-y:auto;padding:clamp(20px,3vw,40px);display:flex;flex-direction:column;gap:14px;background:#faf9f7}
+#modal .r img,#modal .r video{display:block;width:100%;height:auto;border-radius:6px;background:#eee}
+#modal .r .empty{color:var(--mute);margin:auto}
+@media(max-width:760px){#modal .in{grid-template-columns:minmax(0,1fr);overflow-y:auto}#modal .l,#modal .r{overflow:visible}}
+</style>
+<div id="modal" role="dialog" aria-modal="true" aria-labelledby="mt">
+  <div class="in">
+    <div class="l"><button class="x" id="mx" aria-label="Close">✕</button><h2 id="mt"></h2><div class="d" id="md"></div><div class="links" id="ml"></div>
+      <dl class="ui"><dt>Category</dt><dd id="mc"></dd><dt>Details</dt><dd id="mm"></dd></dl></div>
+    <div class="r" id="mr"></div>
+  </div>
+</div>
+
+<script>window.addEventListener("error",e=>{const d=document.getElementById("err");d.style.display="block";d.textContent="Something went wrong: "+e.message+" (line "+e.lineno+")"});</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const CATS=[["motion","3D & motion"],["research","Research & investigation"],["civic","Civic tech & data"],["design","Identity & graphic design"],["talks","Talks & collective work"]];
+const PROJ=[{"id":"3d","cat":"motion","t":"Experimental 3D animation","m":"Surreal worlds, unconventional forms and digital experimentation","d":["My practice explores experimental 3D animation at the intersection of reality, abstraction and the surreal. Through unconventional objects, unexpected transformations and speculative environments, I create visual narratives that challenge familiar perceptions of form, space and materiality.","Working within virtual environments, I experiment with movement, colour, texture and simulated physics to construct worlds that feel simultaneously familiar and alien. Objects become fluid, spaces shift, and physical laws give way to unexpected possibilities.","My work embraces the freedom of digital worlds as spaces for visual discovery, where the strange, the playful and the uncanny can coexist."],"l":[["Instagram @engys.lab","https://www.instagram.com/engys.lab/"]],"media":[["025","v",408,720],["026","i",1098,1513],["027","i",1600,1600],["028","v",720,720],["029","v",720,720],["030","i",966,778],["031","v",590,720],["032","v",406,720],["033","i",1080,1080],["034","v",720,406],["035","v",406,720],["036","i",1310,1600],["037","i",880,872],["038","v",720,720],["039","i",900,1600],["040","i",1080,1080],["041","i",1080,1080],["042","v",576,720],["043","v",406,720]]},{"id":"character","cat":"motion","t":"Character. Aka me.","m":"3D character animation","d":["A series of short 3D character animations."],"l":[],"media":[["069","v",720,720],["070","v",720,720],["071","v",720,720],["072","v",720,720],["073","v",720,720]]},{"id":"thesis","cat":"research","t":"Investigative Model","m":"Towards the definition of an epistemic framework of OSINT · Master thesis, UdK and TU Berlin","d":["This thesis proposes a revised epistemological framework for Open Source Intelligence (OSINT), shifting the focus from investigative outcomes to the conditions under which knowledge is produced. It identifies two paradigms: conjecture-led investigation, built on abductive reasoning and discrete evidential traces, and model-led investigation, which constructs knowledge through data translation and mapping.","Model-led approaches rely on what Joseph F. Hanna calls internal objectivity, grounded in the consistency of the investigative system; conjecture-led work relies on external objectivity, locating truth in the evidence itself.","Two case studies test the framework: Forensic Architecture’s investigation into the killing of Mark Duggan, and a comparative analysis of ten investigations into the Al-Ahli Hospital explosion in Gaza in October 2023. The thesis concludes that model-led investigation is a significant but structurally fragile development: without wider adoption and methodological standards, it risks becoming a more powerful narrative technology rather than a more reliable mode of inquiry."],"l":[],"media":[["022","g",640,480],["023","g",640,480],["024","g",640,480]]},{"id":"simulation","cat":"research","t":"Matter of Simulation / Exploded Snapshot","m":"With Federico Zurani · Ars Electronica 2024, Fotomuseum Winterthur Plat(t)form 24, B3 Biennale 2024","d":["We researched how war is reported today and what methods are used to display what is happening, examining images that claim to show objective truth, questioning their falsifiability and exploring why and how we trust them.","War images often fall short of conveying the true horror of conflict and, as Susan Sontag argued, frequently serve as ideological instruments. With satellites, scanners and algorithms, simulations now claim to present objective truth, yet those who control these methods wield the power to decide who is right and who is wrong."],"l":[["Ars Electronica 2024","https://ars.electronica.art/hope/en/exploded-snapshot/"],["Fotomuseum Winterthur","https://www.fotomuseum.ch/en/photographer-post/engy-el-shenawy-federico-zurani/"],["B3 Biennale 2024","https://vp.eventival.com/b3/2024/film/1048969"]],"media":[["013","a",640,360]]},{"id":"objective-truth","cat":"research","t":"“Objective truth” through mediums of violence","m":"With Federico Zurani","d":["How do we convey objective truth through images? Photography, video, scientific images, data visualisations and simulations are read as solid representations of fact, even though every image is a reduction of reality.","The methods and contexts behind an image decide whether its content is relevant or arbitrary. Yet creating an image is first of all an aesthetic process, which means the aesthetic codes that convey objective truth are themselves built arbitrarily."],"l":[],"media":[["047","i",1114,1422],["048","i",1118,1440],["049","i",1132,1442],["050","i",1124,1442],["051","v",720,406],["052","i",1600,1287],["053","i",1600,1287],["054","i",1600,1287],["055","i",1600,873],["056","i",1600,1287],["057","v",640,480],["058","a",416,304]]},{"id":"cod","cat":"research","t":"Middle East in Call of Duty: Can I recognise home?","m":"Visual research archive","d":["A visual research inquiry into how the Middle East is represented in mainstream war games, focusing on the Call of Duty franchise. What clichés persist? How are houses depicted? What does a home look like in a war game?","The archive is made of screenshots taken inside Middle Eastern settings, with the camera turned away from combat toward domestic architecture, streets, walls, interiors and everyday objects. It shows how regional specificity is flattened into one hostile landscape, and how identity becomes legible only through conflict: a personal attempt to locate home inside a system never designed to hold it."],"l":[],"media":[["095","i",1600,900],["096","i",1600,900],["097","i",1600,900],["098","i",1600,900],["099","i",1600,900],["100","i",1600,900],["101","i",1600,900],["102","i",1600,900],["103","i",1024,576],["104","i",1600,900],["105","i",1376,774],["106","i",1600,900],["107","i",1600,900],["108","i",1600,900],["109","i",1600,900],["110","i",1600,900],["111","i",1600,900],["112","i",1600,900],["113","i",1600,900],["114","i",1600,900],["115","i",1600,900],["116","i",1600,900],["117","i",1600,900],["118","i",1600,900],["119","i",1600,900],["120","i",1600,900],["121","i",1600,900],["122","i",1600,900]]},{"id":"prosthetic","cat":"research","t":"Prosthetic Futures","m":"With Federico Zurani · Unreal Engine prototype","d":["A visual research project that began as an attempt to make climate data tangible and became an interactive experiment on how people imagine their futures in Berlin.","Participants choose words linked to future conditions such as climate change, technology, ecology or social structures, and these shape virtual landscapes generated in real time. The landscapes work as a prosthetic for imagination: not predictions, but speculative environments where intuition, collective anxiety and desire meet."],"l":[],"media":[["090","i",1600,938],["091","i",1600,923],["092","i",1600,906],["093","i",512,512],["094","v",720,406]]},{"id":"traces","cat":"research","t":"Traces","m":"With Joel Tenenberg and Friedrich Weber","d":["An experimental project on walking as a method of inscription: a way of producing, transmitting and capturing information through movement in space, centred on the overlooked role of the feet.","Through tracing, imprinting and motion capture, it asks what counts as a trace, how movement can be archived, and where the boundary lies between body, space and information, proposing walking as embodied knowledge."],"l":[],"media":[["167","g",600,338],["168","i",1024,1024],["169","i",1024,1024],["170","i",1600,1066],["171","g",600,338],["172","i",1024,1024]]},{"id":"kiezvision","cat":"civic","t":"KiezVision","m":"AI-powered visualisation for citizen participation · CityLAB Berlin","d":["An AI image generation tool developed at CityLAB Berlin for the Kiezlabor, a mobile platform for citizen participation. Residents turn photographs of real streets into possible futures by describing changes in a prompt and editing parts of the image.","Before-and-after comparisons make proposals such as more green space or seating easier to discuss. It needs no user account and keeps images on the device, giving residents, planners and authorities a shared starting point for dialogue. Get in touch to try it out."],"l":[["CityLAB blog article","https://citylab-berlin.org/blog/kiezvision-die-zukunft-wird-sichtbar/"]],"media":[["044","i",1600,1067],["045","i",1600,906],["046","i",1600,905]]},{"id":"platte","cat":"civic","t":"Berliner Platte","m":"Interactive data physicalisation · CityLAB Berlin with ADFC","d":["An exhibition piece that makes Berlin’s mobility data tangible. Shaped like a record player, it asks visitors to place colour-coded wooden blocks on a rotating platform to set a traffic mix; a camera reads it and finds the three Berlin streets that match most closely, with noise, air quality and cycling data for context.","My contribution: prototyping, physical computing, interaction design and development of the data-driven exhibition experience."],"l":[["CityLAB blog article","https://citylab-berlin.org/blog/die-berliner-platte-mobilitaetsdaten-zum-anfassen/"]],"media":[["014","i",1200,800],["015","i",1200,800],["016","i",1200,697],["017","i",1200,800],["018","i",1200,357],["019","i",1600,900]]},{"id":"occupied","cat":"design","t":"Occupied Stage","m":"Festival identity, posters, animation and social media","d":["Occupied Stage is a performance art festival in Berlin that reclaims the stage as a site of evidence, critical inquiry and collective truth-telling, approaching performance as both commemoration and confrontation.","It brings together artists across performance, music, dance, theatre and sound whose work engages with power, displacement, censorship and social responsibility, prioritising voices from migrant and diasporic communities.","Artistic director: Khaled Barakeh. Curators: Dr Maiada Aboud and Savanna Fortgang. Project manager: Khaoula Ben El Hadj. Financial supervisor: Leonardo Vegli. Coordinator: Tamara Ghantous. Designer: Engy El Shenawy."],"l":[["Project website","https://www.coculture.org/projects/occupied-stage"],["Instagram @occupied.stage","https://www.instagram.com/occupied.stage/"]],"media":[["059","i",1082,1322],["060","i",1082,1352],["061","i",1082,1352],["062","i",1600,593],["063","i",1081,1351],["064","g",576,720],["065","i",1081,1351],["066","g",576,720],["067","g",576,720],["068","g",576,720]]},{"id":"posters","cat":"design","t":"Poster design","m":"Visual communication, typography and composition","d":["My approach to poster design combines visual experimentation with clear communication. Through typography, colour, scale and composition I build hierarchies that capture attention and guide the viewer, using grids, negative space, contrast and unconventional layouts to give each poster its own character.","Typography is central: not only a carrier of information but a visual element that shapes the identity and atmosphere of each poster."],"l":[],"media":[["155","i",1132,1600],["156","i",1600,1600],["157","a",512,640],["158","i",1131,1600],["159","i",1183,1183],["160","i",596,842],["161","i",1080,1320],["162","i",848,1076],["163","i",596,842],["164","i",1080,1320],["165","i",850,1070],["166","i",714,720]]},{"id":"perfect","cat":"design","t":"Perfect Mistake","m":"Bachelor project: thesis, A5 workbook and app concept · Dubai Design Week 2020","d":["Selected as one of the 50 best bachelor projects in the MENA region and exhibited at Dubai Design Week 2020.","Society teaches us to reach for a perfection that may not be attainable, and we berate ourselves the further we stray from it. The project promotes embracing mistakes and breaking rules as a habit, through a playful workbook and app that turn discarded mistakes into surprising outcomes, a first step out of one’s comfort zone."],"l":[["Prototypes for Humanity","https://www.prototypesforhumanity.com/project/perfect-mistake/"]],"media":[["074","g",600,600],["075","g",600,600],["076","i",1600,1245],["077","g",600,600],["078","i",1600,1245],["079","i",1280,1280],["080","i",612,858],["081","i",1080,1517],["082","i",1022,1434],["083","i",723,1024],["084","i",1600,1245],["085","i",723,1024],["086","i",1600,1245],["087","i",1131,1600],["088","i",1600,1245],["089","i",1600,1245]]},{"id":"argineering","cat":"design","t":"Argineering","m":"Creative director, two years","d":["As creative director I shaped Argineering’s visual and communication identity across every touchpoint: I designed and directed the website, led photo and video productions from storyboard to shoot, and created behind-the-scenes stories.","The work combined set design, social media storytelling and visual direction, with interactive formats such as AR user manuals, in collaboration with international artists and videographers."],"l":[],"media":[["123","i",1600,1066],["124","v",590,720],["125","i",1080,1080],["126","v",720,406],["127","i",900,614],["128","i",1081,1081],["129","i",1600,792],["130","i",1080,1350],["131","v",576,720],["132","v",590,720],["133","i",1081,1080],["134","v",406,720],["135","i",1081,1080],["136","i",739,1600]]},{"id":"ui","cat":"design","t":"UI design","m":"Website design, UI/UX, walkthroughs, AR integration","d":["Website and interface design, user flows and walkthroughs, AR integration, and interactive, experimental formats."],"l":[],"media":[["137","i",1600,884],["138","i",1600,882],["139","i",1600,882],["140","i",1600,881],["141","i",1282,784],["142","i",1600,895],["143","i",1600,879],["144","i",1600,1000],["145","i",1600,895],["146","i",856,1490],["147","v",720,720],["148","i",544,1244],["149","i",1600,741],["150","i",858,1476],["151","i",1600,987],["152","i",566,1246],["153","i",572,1250],["154","i",570,1248]]},{"id":"branding","cat":"design","t":"Branding","m":"Freelance identities","d":["A selection of my favourite freelance branding projects: Nous (fashion brand), DataMonkey, RAX – Rify Art X, and Sol."],"l":[],"media":[["183","i",1004,1046],["184","i",1600,1040],["185","i",1600,1096],["186","i",1600,1048],["187","i",1600,1024],["188","i",1600,876],["189","i",1600,885],["190","i",1600,885],["191","i",1600,1600],["192","i",900,1600],["193","i",1600,1600],["194","i",1088,1087],["195","i",896,914],["196","i",1600,1158],["197","i",1600,1187]]},{"id":"datamonkey","cat":"design","t":"DataMonkey","m":"Name, brand identity, website, app design, campaigns","d":["DataMonkey helps companies get their existing data into business teams quickly and without extra training, so experts make better decisions and data teams can focus on strategic work.","Tasks: creating the brand identity and new name, website, app design and user flow, campaigns and research."],"l":[],"media":[["198","i",1600,906],["199","g",600,702],["200","i",177,159],["201","v",614,720],["202","i",1600,1599],["203","v",720,404],["204","i",1600,857],["205","i",1136,1140]]},{"id":"sol","cat":"design","t":"Sol","m":"Branding and storytelling, until 2023","d":["Sol was founded by Yasmine Hany, media designer and model. I loved branding, storytelling and designing Sol until 2023."],"l":[["soltheshop.com","https://www.soltheshop.com/"],["Instagram @shopthesol","https://www.instagram.com/shopthesol/"]],"media":[["173","i",896,914],["174","i",1068,1600],["175","i",1600,1187],["176","i",1600,1158],["177","i",1599,1600],["178","v",720,720],["179","v",720,406],["180","i",900,1600],["181","v",720,720],["182","i",1014,1464]]},{"id":"loops","cat":"talks","t":"LOOPS – War and Truth","m":"Panel discussion with Anna Polze, Fred Abrahams and Federico Zurani","d":["A discussion bringing together journalists, researchers and artists on how truth is produced, mediated and contested in war and political violence.","I contributed perspectives from my research and design practice on OSINT, forensic aesthetics and digital simulation: the limits of objectivity in war imagery, the role of design and interfaces in framing evidence, and how investigation shifts when truth is assembled from fragments, archives and computational systems."],"l":[],"media":[]},{"id":"realtime","cat":"talks","t":"Realtime Affairs","m":"Artist talk · DOCKdigital","d":["Realtime Affairs is a regular meet-up for artists, cultural practitioners and creative technologists, initiated by DOCKdigital. This edition, The Aesthetic Construction of (Embodied) Realities, featured Qusay Awad, Engy El Shenawy and Federico Zurani.","We asked how digital systems shape our perception of reality, how this affects our bodies, and how creative practice can articulate counter-narratives in the so-called post-truth era."],"l":[],"media":[["020","i",860,898],["021","i",1086,1358]]},{"id":"kor","cat":"talks","t":"Key of Return","m":"Collective work with @evrytmrw","d":["Collective work for Palestine with Palestinian artists: workshops, exhibitions and fundraisers."],"l":[],"media":[["007","i",1222,1532],["008","i",1600,880],["009","i",1230,1508],["010","i",1080,1321],["011","i",1184,1461],["012","i",1184,1461]]}];
+
+const catName=Object.fromEntries(CATS);
+PROJ.sort((a,b)=>CATS.findIndex(c=>c[0]===a.cat)-CATS.findIndex(c=>c[0]===b.cat));
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clamp01=x=>x<0?0:x>1?1:x,ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2,smooth=(a,b,x)=>ease(clamp01((x-a)/(b-a)));
+const rnd=(s=>()=>(s=(s*16807)%2147483647)/2147483647)(11);
+const tmEl=document.getElementById('time'),tmC=document.getElementById('timeC');const tick=()=>{try{const f=z=>new Intl.DateTimeFormat('en-GB',{timeZone:z,hour:'2-digit',minute:'2-digit'}).format(new Date());tmEl.textContent=f('Europe/Berlin');tmC.textContent=f('Africa/Cairo')}catch(e){}};tick();setInterval(tick,15000);
+
+// ---------- renderer, scene, warp pass ----------
+const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.outputEncoding=THREE.sRGBEncoding;
+document.getElementById('scene').appendChild(R.domElement);
+const S=new THREE.Scene();const BG_G=new THREE.Color(0xf1efea),BG_D=new THREE.Color(0xffffff);S.background=BG_G.clone();S.fog=new THREE.Fog(0xf1efea,16,44);
+const C=new THREE.PerspectiveCamera(60,1,.1,1500);
+const RT=R.capabilities.isWebGL2&&THREE.WebGLMultisampleRenderTarget?THREE.WebGLMultisampleRenderTarget:THREE.WebGLRenderTarget;
+const rt=new RT(2,2);rt.texture.encoding=THREE.sRGBEncoding;
+const PS=new THREE.Scene(),PC=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
+const PM=new THREE.ShaderMaterial({uniforms:{t:{value:rt.texture},asp:{value:1},k:{value:0},wv:{value:0},ca:{value:0},tm:{value:0}},
+ vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
+ fragmentShader:`uniform sampler2D t;uniform float asp,k,wv,ca,tm;varying vec2 vUv;
+ vec2 warp(vec2 uv,float kk){vec2 p=(uv-.5)*vec2(asp,1.);float r2=dot(p,p);float rc=(asp*asp+1.)*.25;p*=(1.+kk*r2)/(1.+kk*rc);
+  p.x+=sin(p.y*5.+tm*.6)*wv*.035;p.y+=sin(p.x*4.+tm*.45)*wv*.028;return p/vec2(asp,1.)+.5;}
+ void main(){vec2 p=(vUv-.5)*vec2(asp,1.);float r2=dot(p,p);
+  float r=texture2D(t,warp(vUv,k*(1.+ca))).r,g=texture2D(t,warp(vUv,k)).g,b=texture2D(t,warp(vUv,k*(1.-ca))).b;
+  gl_FragColor=vec4(vec3(r,g,b)*(1.-r2*.35*k),1.);}`,depthTest:false,depthWrite:false});
+PS.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),PM));
+let W=.6;try{const sv=localStorage.getItem('engyWarp');if(sv!==null)W=+sv}catch(e){}
+const zIn=document.getElementById('zoom');let Z=0,zf=1;try{const zv=localStorage.getItem('engyLens');if(zv!==null)Z=+zv}catch(e){}zIn.value=Math.round(Z*100);
+zIn.addEventListener('input',()=>{Z=zIn.value/100;try{localStorage.setItem('engyLens',Z)}catch(e){}});
+const wIn=document.getElementById('warp');wIn.value=Math.round(W*100);
+wIn.addEventListener('input',()=>{W=wIn.value/100;try{localStorage.setItem('engyWarp',W)}catch(e){}});
+const v2=new THREE.Vector2(),ray=new THREE.Raycaster();
+const ndc=(x,y,warped)=>{const a=innerWidth/innerHeight;let px=(x/innerWidth-.5)*a,py=(.5-y/innerHeight);
+ if(warped){const K=PM.uniforms.k.value,wv=PM.uniforms.wv.value,tm=PM.uniforms.tm.value,r2=px*px+py*py,rc=(a*a+1)*.25,sc=(1+K*r2)/(1+K*rc);px*=sc;py*=sc;px+=Math.sin(py*5+tm*.6)*wv*.035;py+=Math.sin(px*4+tm*.45)*wv*.028}
+ v2.set(px/a*2,py*2);ray.setFromCamera(v2,C)};
+
+// ---------- hallway layout ----------
+const ITEMS=[];let arc=0;const GAP=1.0,PGAP=2.6,CGAP=4.5,PANEL_W=2.5;let lastCat=null;const catStart={};
+PROJ.forEach(p=>{if(lastCat!==p.cat){if(lastCat)arc+=CGAP-PGAP;catStart[p.cat]=ITEMS.length;lastCat=p.cat;p.catHead=true}
+ ITEMS.push({kind:'panel',p,wd:PANEL_W,start:arc});arc+=PANEL_W+GAP;
+ p.media.forEach(([f,k,w,h])=>{const ar=w/h;let hh=1.5,wd=hh*ar;if(wd>2.6){wd=2.6;hh=wd/ar}ITEMS.push({kind:'art',p,f,k,pw:w,ph:h,wd,h:hh,start:arc});arc+=wd+GAP});
+ arc+=PGAP-GAP});
+arc+=CGAP;const RAD=arc/(2*Math.PI),INNER=RAD-9,Y=1.75;
+ITEMS.forEach(it=>{it.a=(it.start+it.wd/2)/RAD});
+const place=(m,ang,inset,y)=>{const r=RAD-inset;m.position.set(Math.sin(ang)*r,y,-Math.cos(ang)*r);m.lookAt(0,y,0)};
+const seg=512;
+const fadeMat=(o)=>Object.assign(o,{transparent:true});
+const outerM=fadeMat(new THREE.MeshStandardMaterial({color:0xf4f2ee,roughness:1,side:THREE.BackSide}));
+const innerM=fadeMat(new THREE.MeshStandardMaterial({color:0xf1efea,emissive:0x4a4844,roughness:1,side:THREE.FrontSide}));
+const floorM=fadeMat(new THREE.MeshStandardMaterial({color:0xd4d0c9,roughness:.8,metalness:0,side:THREE.DoubleSide}));
+const ceilM=fadeMat(new THREE.MeshBasicMaterial({color:0xdedbd5,side:THREE.DoubleSide}));
+const skirtM=fadeMat(new THREE.MeshStandardMaterial({color:0xe2ded7,side:THREE.DoubleSide}));
+const hall=new THREE.Group();S.add(hall);
+const outer=new THREE.Mesh(new THREE.CylinderGeometry(RAD+.05,RAD+.05,6,seg,1,true),outerM);outer.position.y=3;hall.add(outer);
+const inner=new THREE.Mesh(new THREE.CylinderGeometry(INNER,INNER,6,seg,1,true),innerM);inner.position.y=3;hall.add(inner);
+const floor=new THREE.Mesh(new THREE.RingGeometry(INNER,RAD+.1,seg,1),floorM);floor.rotation.x=-Math.PI/2;hall.add(floor);
+const ceil=new THREE.Mesh(new THREE.RingGeometry(INNER,RAD+.1,seg,1),ceilM);ceil.rotation.x=Math.PI/2;ceil.position.y=6;hall.add(ceil);
+const skirt=new THREE.Mesh(new THREE.CylinderGeometry(RAD,RAD,.12,seg,1,true),skirtM);skirt.position.y=.06;hall.add(skirt);
+const lightM=fadeMat(new THREE.MeshBasicMaterial({color:0xffffff}));
+const lr=new THREE.Mesh(new THREE.TorusGeometry(RAD-4.5,.05,6,seg),lightM);lr.rotation.x=Math.PI/2;lr.position.y=5.95;
+S.add(new THREE.HemisphereLight(0xffffff,0xd8d3cb,1.0));const sun=new THREE.PointLight(0xfff4e6,.5,0);sun.position.set(0,7,0);S.add(sun);
+const hallMats=[outerM,innerM,floorM,skirtM];
+
+// wall decorations that fade away on deconstruct
+const glowT=(()=>{const c=document.createElement('canvas');c.width=256;c.height=512;const g=c.getContext('2d');
+ g.filter='blur(26px)';g.fillStyle='rgba(255,255,255,.95)';g.beginPath();g.moveTo(58,470);g.lineTo(58,150);g.arc(128,150,70,Math.PI,0);g.lineTo(198,470);g.closePath();g.fill();
+ const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t})();
+const shadowT=(()=>{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.filter='blur(14px)';g.fillStyle='rgba(40,34,28,.32)';g.fillRect(40,44,176,176);return new THREE.CanvasTexture(c)})();
+const shadowM=new THREE.MeshBasicMaterial({map:shadowT,transparent:true,depthWrite:false});
+const glowM=new THREE.MeshBasicMaterial({map:glowT,transparent:true,depthWrite:false,toneMapped:false});
+const frameM=fadeMat(new THREE.MeshStandardMaterial({color:0xfbfaf7,roughness:.9}));
+const deco=new THREE.Group();S.add(deco);const decoMats=[glowM,frameM];
+
+// ---------- decon space: grid + blob ----------
+const gp=[],GR=15;for(let i=0;i<24;i++){const a=i/24*Math.PI*2;gp.push(Math.sin(a)*GR,-12,Math.cos(a)*GR,Math.sin(a)*GR,12,Math.cos(a)*GR)}
+for(let y=-12;y<=12;y+=4)for(let i=0;i<96;i++){const a=i/96*Math.PI*2,b=(i+1)/96*Math.PI*2;gp.push(Math.sin(a)*GR,y,Math.cos(a)*GR,Math.sin(b)*GR,y,Math.cos(b)*GR)}
+const gridG=new THREE.BufferGeometry();gridG.setAttribute('position',new THREE.Float32BufferAttribute(gp,3));
+const gridM=new THREE.LineBasicMaterial({color:0xe4e2df,fog:false,transparent:true,opacity:0});const grid=new THREE.LineSegments(gridG,gridM);S.add(grid);
+const envC=document.createElement('canvas');envC.width=512;envC.height=256;{const g=envC.getContext('2d');g.fillStyle='#f4f3f1';g.fillRect(0,0,512,256);
+ [['#ff6ad5',80,90,120],['#5cc8ff',260,70,140],['#ffe066',420,150,110],['#c12aba',170,200,90],['#7dffb0',360,40,80],['#111',300,250,160]].forEach(([c,x,y,r])=>{const gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,c);gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,512,256)})}
+const envT=new THREE.CanvasTexture(envC);envT.mapping=THREE.EquirectangularReflectionMapping;envT.encoding=THREE.sRGBEncoding;
+const env=new THREE.PMREMGenerator(R).fromEquirectangular(envT).texture;
+const chromeC=document.createElement('canvas');chromeC.width=1024;chromeC.height=512;{const g=chromeC.getContext('2d');
+ const v=g.createLinearGradient(0,0,0,512);v.addColorStop(0,'#ffffff');v.addColorStop(.3,'#eef0f4');v.addColorStop(.44,'#9fa3ab');v.addColorStop(.5,'#e4e6ea');v.addColorStop(.56,'#2a2c31');v.addColorStop(.62,'#0e0f12');v.addColorStop(.72,'#7d8088');v.addColorStop(1,'#c9ccd2');g.fillStyle=v;g.fillRect(0,0,1024,512);
+ for(let i=0;i<9;i++){const x=i*118+20,w=14+(i%3)*18;const h=g.createLinearGradient(x,0,x+w,0);h.addColorStop(0,'rgba(255,255,255,0)');h.addColorStop(.5,'rgba(255,255,255,.95)');h.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=h;g.fillRect(x,30,w,170)}}
+const chromeT=new THREE.CanvasTexture(chromeC);chromeT.mapping=THREE.EquirectangularReflectionMapping;chromeT.encoding=THREE.sRGBEncoding;
+const chromeEnv=new THREE.PMREMGenerator(R).fromEquirectangular(chromeT).texture;
+Object.assign(frameM,{color:new THREE.Color(0xffffff),metalness:1,roughness:.12,envMap:chromeEnv,envMapIntensity:1.15});frameM.needsUpdate=true;
+const blobU={t:{value:0},amp:{value:.2}};
+const blobM=new THREE.MeshStandardMaterial({color:0xffffff,metalness:1,roughness:.12,envMap:env,envMapIntensity:1.2,fog:false});
+blobM.onBeforeCompile=sh=>{sh.uniforms.bt=blobU.t;sh.uniforms.ba=blobU.amp;sh.vertexShader='uniform float bt,ba;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+ float n=sin(position.x*2.1+bt*.9)*sin(position.y*2.4+bt*.7)*sin(position.z*1.9+bt*1.1)+.5*sin(position.y*4.+bt*1.3);transformed+=normal*n*ba;`)};
+const blob=new THREE.Mesh(new THREE.IcosahedronGeometry(1.55,48),blobM);blob.visible=false;S.add(blob);
+
+// ---------- cards (one mesh per work, used in both modes) ----------
+const maskC=document.createElement('canvas');maskC.width=maskC.height=128;{const g=maskC.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,128,128);g.fillStyle='#fff';g.beginPath();if(g.roundRect)g.roundRect(0,0,128,128,7);else g.rect(0,0,128,128);g.fill()}
+const maskT=new THREE.CanvasTexture(maskC);
+const man=new THREE.LoadingManager();const bar=document.getElementById('bar'),pct=document.getElementById('pct');
+man.onProgress=(u,a,b)=>{bar.style.width=(a/b*100)+'%';pct.textContent=Math.round(a/b*100)};
+let ready=false;man.onLoad=()=>{ready=true;const l=document.getElementById('load');l.style.opacity=0;setTimeout(()=>l.remove(),800);document.getElementById('mode').disabled=false};
+const TL=new THREE.TextureLoader(man),TL2=new THREE.TextureLoader();
+const CARDS=[],hits=[],dummy=new THREE.Object3D();
+ITEMS.forEach((it,i)=>{if(it.kind!=='art')return;
+ const ar=it.pw/it.ph;let Hd=1.05+rnd()*.6,Wd=Hd*ar;if(Wd>2.3)Wd=2.3;const HHd=Wd/ar;
+ const geo=new THREE.PlaneGeometry(1,1,16,1);const pos=geo.attributes.position,bend=.07+rnd()*.12,bent=[];
+ for(let j=0;j<pos.count;j++){const x=pos.getX(j);bent.push(x,pos.getY(j),-(x*Wd)*(x*Wd)*bend)}
+ geo.morphAttributes.position=[new THREE.Float32BufferAttribute(bent,3)];
+ const thumb=TL.load('thumbs/'+it.f+'.webp');thumb.encoding=THREE.sRGBEncoding;thumb.anisotropy=4;
+ const mat=new THREE.MeshBasicMaterial({map:thumb,alphaMap:maskT,alphaTest:.5,morphTargets:true,side:THREE.DoubleSide,toneMapped:false});
+ const m=new THREE.Mesh(geo,mat);m.morphTargetInfluences=[0];S.add(m);
+ place(dummy,it.a,.06,Y);
+ const c={i,it,p:it.p,f:it.f,k:it.k,m,thumb,state:'thumb',
+  Gp:dummy.position.clone(),Gq:dummy.quaternion.clone(),Gs:new THREE.Vector3(it.wd,it.h,1),Ds:new THREE.Vector3(Wd,HHd,1),
+  cur:{a:0,y:0,r:0},ta:0,ty:0,tr:0,ts:1,s:1,ph:[rnd()*7,rnd()*7,rnd()*7],sp:(rnd()-.5)*2,tilt:(rnd()-.5)*.35,delay:rnd(),stag:rnd(),
+  zdir:new THREE.Vector3(),zspin:new THREE.Vector3((rnd()-.5)*1.4,(rnd()-.5)*1.4,(rnd()-.5)*1.4),zfar:20+rnd()*45,
+  Dp:new THREE.Vector3(),Dq:new THREE.Quaternion()};
+ m.position.copy(c.Gp);m.quaternion.copy(c.Gq);m.scale.copy(c.Gs);
+ it.card=c;it.mesh=m;m.userData.i=i;m.userData.c=c;hits.push(m);CARDS.push(c);
+ const fw=.035,ow=it.wd/2+fw,oh=it.h/2+fw,iw=it.wd/2,ih=it.h/2;const fsh=new THREE.Shape();fsh.moveTo(-ow,-oh);fsh.lineTo(ow,-oh);fsh.lineTo(ow,oh);fsh.lineTo(-ow,oh);fsh.lineTo(-ow,-oh);
+ const hole=new THREE.Path();hole.moveTo(-iw,-ih);hole.lineTo(-iw,ih);hole.lineTo(iw,ih);hole.lineTo(iw,-ih);hole.lineTo(-iw,-ih);fsh.holes.push(hole);
+ const fg=new THREE.ExtrudeGeometry(fsh,{depth:.01,bevelEnabled:true,bevelThickness:.016,bevelSize:.014,bevelSegments:4,curveSegments:1});
+ const fr=new THREE.Mesh(fg,frameM);place(fr,it.a,.03,Y);deco.add(fr);
+ const sh=new THREE.Mesh(new THREE.PlaneGeometry(it.wd*1.45,it.h*1.45),shadowM);place(sh,it.a,.02,Y-.07);deco.add(sh);
+ const gl=new THREE.Mesh(new THREE.PlaneGeometry(it.wd*1.35+1.1,it.h*1.35+2.2),glowM);place(gl,it.a,.012,Y+.35);deco.add(gl)});
+
+// wall texts and category headings (built once fonts load)
+const wrapT=(g,text,maxW)=>{const out=[];let line='';for(const w of text.split(' ')){const t=line?line+' '+w:w;if(g.measureText(t).width>maxW&&line){out.push(line);line=w}else line=t}if(line)out.push(line);return out};
+const panelTex=p=>{const Wc=1024,pad=64,c=document.createElement('canvas'),g=c.getContext('2d');
+ g.font='500 70px Space Grotesk';const tl=wrapT(g,p.t,Wc-pad*2);g.font='600 30px Uncut Sans';const ml=wrapT(g,p.m,Wc-pad*2);
+ g.font='400 32px Uncut Sans';const body=p.d[0].length>560?p.d[0].slice(0,p.d[0].lastIndexOf(' ',540))+' …':p.d[0];const bl=wrapT(g,body,Wc-pad*2);
+ const H=pad+30+tl.length*88+20+ml.length*40+30+bl.length*46+pad;c.width=Wc;c.height=H;g.fillStyle='#fff';g.fillRect(0,0,Wc,H);g.textBaseline='top';let y=pad;
+ g.font='600 24px Uncut Sans';g.fillStyle='#c12aba';g.fillText(catName[p.cat],pad,y);y+=40;
+ g.font='500 70px Space Grotesk';g.fillStyle='#141414';tl.forEach(l=>{g.fillText(l,pad,y);y+=88});y+=16;
+ g.font='600 30px Uncut Sans';g.fillStyle='#6b6660';ml.forEach(l=>{g.fillText(l,pad,y);y+=40});y+=26;
+ g.font='400 32px Uncut Sans';g.fillStyle='#2f2c29';bl.forEach(l=>{g.fillText(l,pad,y);y+=46});
+ const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;return[t,Wc/H]};
+const panels=[];
+const labelMat={};const labelM=p=>{if(labelMat[p.id||p.t])return labelMat[p.id||p.t];const c=document.createElement('canvas');c.width=400;c.height=150;const g=c.getContext('2d');
+ g.fillStyle='#f7f6f2';g.fillRect(0,0,400,150);g.textBaseline='top';g.font='600 30px Uncut Sans';g.fillStyle='#222';let t=p.t;while(g.measureText(t).width>352&&t.length>3)t=t.slice(0,-2);if(t!==p.t)t=t.trim()+'…';g.fillText(t,24,26);
+ g.font='400 24px Uncut Sans';g.fillStyle='#8a857e';let m=catName[p.cat];g.fillText(m,24,70);g.font='400 20px Space Mono';g.fillStyle='#b3aea7';g.fillText('engys.lab',24,108);
+ const tx=new THREE.CanvasTexture(c);tx.encoding=THREE.sRGBEncoding;tx.anisotropy=8;return labelMat[p.id||p.t]=new THREE.MeshBasicMaterial({map:tx,transparent:true,toneMapped:false})};
+const labelG=new THREE.PlaneGeometry(.56,.21);
+const buildPanels=()=>{ITEMS.forEach(it=>{if(it.kind!=='art')return;const lm=new THREE.Mesh(labelG,labelM(it.p));place(lm,it.a-(it.wd/2-.28)/RAD,.03,Y-it.h/2-.2);S.add(lm);panels.push(lm)});
+ ITEMS.forEach((it,i)=>{if(it.kind!=='panel')return;const[tex,ar]=panelTex(it.p);it.h=it.wd/ar;
+ const m=new THREE.Mesh(new THREE.PlaneGeometry(it.wd,it.h),new THREE.MeshBasicMaterial({map:tex,toneMapped:false,transparent:true}));
+ place(m,it.a,.03,Math.max(Y,it.h/2+.35));it.y=m.position.y;m.userData.i=i;it.mesh=m;S.add(m);hits.push(m);panels.push(m);
+ if(it.p.catHead){const c=document.createElement('canvas'),g=c.getContext('2d');const F='500 86px Space Grotesk';g.font=F;c.width=Math.ceil(g.measureText(catName[it.p.cat]).width)+110;c.height=140;
+  g.font=F;g.fillStyle='#141414';g.textBaseline='top';g.fillText(catName[it.p.cat],70,10);g.fillStyle='#c12aba';g.beginPath();g.arc(26,64,18,0,7);g.fill();
+  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;const hw=.5*c.width/140;
+  const hm=new THREE.Mesh(new THREE.PlaneGeometry(hw,.5),new THREE.MeshBasicMaterial({map:t,transparent:true,toneMapped:false}));
+  place(hm,(it.start+hw/2)/RAD,.03,3.15);S.add(hm);panels.push(hm)}})};
+
+// ---------- deconstructed spiral layout ----------
+let FILTER='all',scroll=0,tScroll=0,span=1,spin=0,tSpin=0,transT=99;const STEP=.34,ROT=.62;
+const layout=(init)=>{const vis=CARDS.filter(c=>FILTER==='all'||c.p.cat===FILTER);const step=FILTER==='all'?STEP:Math.max(STEP,.9);span=Math.max(vis.length*step,6);
+ const TAU=Math.PI*2;vis.forEach((c,i)=>{const ta=i*2.39996;c.ta=init?ta:c.cur.a+((((ta-c.cur.a+Math.PI)%TAU)+TAU)%TAU-Math.PI);c.ty=-i*step;c.tr=3.1+((i*37)%11)/11*3.2;c.ts=1;c.delay=Math.random()*.5;
+  if(init){c.cur.a=c.ta;c.cur.y=c.ty;c.cur.r=c.tr;c.s=1}});
+ CARDS.forEach(c=>{if(!vis.includes(c)){c.ts=0;c.delay=Math.random()*.3}});tScroll=0;if(!init)transT=0};
+layout(true);
+const fl=document.getElementById('filters');
+fl.innerHTML=[['all','All work']].concat(CATS).map(([k,n])=>`<button data-k="${k}" aria-pressed="${k==='all'}">${n}</button>`).join('');
+fl.onclick=e=>{const b=e.target.closest('button');if(!b)return;const m=modeNow();
+ if(m==='g'){go(b.dataset.k==='all'?0:catStart[b.dataset.k]);return}
+ if(m!=='d'||b.dataset.k===FILTER)return;FILTER=b.dataset.k;fl.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));layout()};
+let ZG=0,tZG=0;
+
+// ---------- mode transition ----------
+let P=0,tP=0,ROOT=0;const rootQ=new THREE.Quaternion(),UP=new THREE.Vector3(0,1,0);
+const modeB=document.getElementById('mode'),modeL=document.getElementById('modeL'),h1b=document.getElementById('h1b');
+const setMode=m=>{document.body.dataset.mode=m};
+const modeDot=document.getElementById('modeDot'),modeI=modeB.querySelector('i');
+const placeDot=()=>{const r=modeI.getBoundingClientRect();modeDot.style.left=r.left+'px';modeDot.style.top=r.top+'px';modeDot.style.width=r.width+'px';modeDot.style.height=r.height+'px';modeDot.style.opacity=modeB.disabled?.35:1};
+modeB.onclick=()=>{if(P!==tP)return;closeModal();back();tip.style.opacity=0;
+ if(tP===0){ROOT=Math.PI-th;rootQ.setFromAxisAngle(UP,ROOT);tP=1}else{tP=0}
+ setMode('t');modeB.disabled=true};
+const finished=()=>{modeB.disabled=false;if(tP===1){fl.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.k===FILTER));setMode('d');modeL.textContent='Reconstruct';h1b.textContent='deconstructed'}else{setMode('g');modeL.textContent='Deconstruct';h1b.textContent=''}};
+
+// ---------- gallery walking ----------
+const YAW=-4.6/RAD;let yaw=YAW,tYaw=YAW;let th=ITEMS[0].a+.7/RAD-YAW,tTh=th,dist=5.3,tDist=5.3,pitch=0,tPitch=0,camY=1.7,tY=1.7;let NEAR=5.3;let focus=-1;
+const nearest=(from,to)=>{let d=to-from;d=((d+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;return from+d};
+const info=document.getElementById('info');
+const setInfo=i=>{const it=ITEMS[i],p=it.p;document.getElementById('icat').textContent=catName[p.cat];document.getElementById('ititle').textContent=p.t;document.getElementById('imeta').textContent=p.m;
+ document.getElementById('itext').innerHTML=p.d.map(x=>`<p>${esc(x)}</p>`).join('');
+ document.getElementById('ilinks').innerHTML=p.l.map(([t,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)} ↗</a>`).join('');
+ document.getElementById('icount').textContent=(i+1)+' / '+ITEMS.length;info.querySelector('.txt').scrollTop=0;info.classList.add('on')};
+const baseFov=()=>innerWidth<760?70:58;
+const go=i=>{i=(i+ITEMS.length)%ITEMS.length;focus=i;const it=ITEMS[i];const vf=baseFov()*Math.PI/180,hf=2*Math.atan(Math.tan(vf/2)*C.aspect);
+ const need=Math.max(((it.h||1.5)*1.25)/(2*Math.tan(vf/2)),(it.wd*1.2)/(2*Math.tan(hf/2)));const small=innerWidth<760;
+ tDist=(Math.max(1.6,need)+(small?.6:0))*(1+W*.6);if(it.k==='a')playSound(it.card);else stopSound();
+ tTh=nearest(th,it.a-(small?0:tDist*.17)/RAD);tYaw=0;tY=it.y||Y;tPitch=0;setInfo(i);setCat(it.p.cat)};
+const back=()=>{stopSound();if(focus>=0){tTh-=YAW;tYaw=YAW}focus=-1;tDist=NEAR;tY=1.7;info.classList.remove('on')};
+const nearestItem=()=>{let b=0,bd=1e9;ITEMS.forEach((it,i)=>{const d=Math.abs(nearest(th+yaw,it.a)-th-yaw);if(d<bd){bd=d;b=i}});return b};
+document.getElementById('prev').onclick=()=>go(focus<0?nearestItem()-1:focus-1);
+document.getElementById('next').onclick=()=>go(focus<0?nearestItem()+1:focus+1);
+document.getElementById('back').onclick=back;
+document.getElementById('wl').onclick=()=>{if(focus>=0)back();tTh-=3/RAD};document.getElementById('wr').onclick=()=>{if(focus>=0)back();tTh+=3/RAD};
+const setCat=k=>{if(modeNow()==='g')fl.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k))};
+
+// ---------- textures: thumbs everywhere, sharp images and videos where you are ----------
+const setMap=(c,t)=>{c.m.material.map=t;c.m.material.needsUpdate=true};
+const toThumb=c=>{if(c.video){c.video.pause();c.video.removeAttribute('src');c.video.load();c.video=null}if(c.tex){c.tex.dispose();c.tex=null}setMap(c,c.thumb);c.state='thumb'};
+const toHi=c=>{toThumb(c);c.state='hi';TL2.load('media/'+c.f+(c.k==='i'?'.webp':'p.webp'),t=>{if(c.state!=='hi'){t.dispose();return}t.encoding=THREE.sRGBEncoding;t.anisotropy=8;c.tex=t;setMap(c,t)})};
+const toVid=(c,sound)=>{toThumb(c);c.state=sound?'sound':'vid';const v=document.createElement('video');v.muted=!sound;v.loop=!sound;v.playsInline=true;v.src='media/'+c.f+'.mp4';c.video=v;
+ v.play().then(()=>{if(c.video!==v)return;const t=new THREE.VideoTexture(v);t.encoding=THREE.sRGBEncoding;c.tex=t;setMap(c,t)}).catch(()=>{})};
+let soundC=null;const playSound=c=>{stopSound();soundC=c;toVid(c,true)};const stopSound=()=>{if(soundC){toThumb(soundC);soundC=null}};
+const texTick=()=>{if(!ready)return;
+ if(P===0){CARDS.forEach(c=>{if(c===soundC)return;const d=Math.abs(nearest(th,c.it.a)-th)*RAD;const want=d<15&&(c.k==='v'||c.k==='g')?(reduce?'hi':'vid'):d<22?'hi':'thumb';
+  const w2=want==='hi'&&(c.k==='v'||c.k==='g')?'thumb':want;if(c.state!==w2){w2==='thumb'?toThumb(c):w2==='hi'?toHi(c):toVid(c)}})}
+ else if(P===1){const front=reduce?[]:CARDS.filter(c=>c.k!=='i'&&c.k!=='a'&&c.s>.5&&c.lz>1&&Math.abs(c.Dp.y)<3.5&&ZG<.2).sort((a,b)=>b.lz-a.lz).slice(0,5);
+  CARDS.forEach(c=>{const w=front.includes(c)?'vid':'thumb';if(c.state!==w)w==='vid'?toVid(c):toThumb(c)})}
+ else CARDS.forEach(c=>{if(c.state!=='thumb')toThumb(c)})};
+setInterval(texTick,400);
+
+// ---------- input ----------
+const cv=R.domElement,tip=document.getElementById('tip');let down=null,hov=null,idle=0;
+const modeNow=()=>P===0&&tP===0?'g':P===1&&tP===1?'d':'t';
+addEventListener('wheel',e=>{if(document.body.classList.contains('open'))return;const m=modeNow();
+ if(m==='g'){if(focus>=0)back();tTh+=(e.deltaY+e.deltaX)*.004/RAD*3}else if(m==='d')tScroll+=e.deltaY*.006;e.preventDefault()},{passive:false});
+cv.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,th:tTh,p:tPitch,s:tScroll,sp:tSpin,drag:false}});
+cv.addEventListener('pointermove',e=>{if(down&&e.buttons===0&&e.pointerType==='mouse')endDrag();if(!down){hover(e);return}const dx=e.clientX-down.x,dy=e.clientY-down.y;
+ if(!down.drag&&Math.hypot(dx,dy)>5){down.drag=true;try{cv.setPointerCapture(e.pointerId)}catch(_){}if(modeNow()==='g'&&focus>=0)back()}
+ if(!down.drag)return;const m=modeNow();
+ if(m==='g'){tTh=down.th-dx*(dist*1.1/innerHeight)/RAD*1.6;tPitch=Math.max(-.35,Math.min(.35,down.p+dy*.002))}
+ else if(m==='d'){tScroll=down.s-dy*.02;tSpin=down.sp+dx*.004}});
+let dragged=false;
+const endDrag=()=>{if(down){dragged=down.drag;down=null;setTimeout(()=>dragged=false,0)}};
+addEventListener('pointerup',endDrag);addEventListener('pointercancel',endDrag);addEventListener('blur',endDrag);
+cv.addEventListener('click',e=>{if(dragged)return;const m=modeNow();
+ if(m==='g'){ndc(e.clientX,e.clientY,true);const h=ray.intersectObjects(hits)[0];if(h)go(h.object.userData.i);else if(focus>=0)back()}
+ else if(m==='d'){const c=pickD(e);if(c)openModal(c)}});
+const pickD=e=>{ndc(e.clientX,e.clientY,false);const h=ray.intersectObjects(CARDS.filter(c=>c.s>.3&&ZG<.5).map(c=>c.m))[0];return h&&h.object.userData.c};
+const hover=e=>{const m=modeNow();let c=null;
+ if(m==='g'){ndc(e.clientX,e.clientY,true);const h=ray.intersectObjects(hits)[0];hov=h?h.object.userData.c||null:null;cv.style.cursor=h?'pointer':'grab';tip.style.opacity=0;return}
+ if(m==='d'){c=pickD(e)}hov=c;cv.style.cursor=c?'pointer':'grab';
+ if(c){tip.textContent=c.p.t;tip.style.left=(e.clientX+14)+'px';tip.style.top=(e.clientY+14)+'px';tip.style.opacity=1}else tip.style.opacity=0};
+addEventListener('keydown',e=>{const m=modeNow();if(e.key==='Escape'){closeModal();if(m==='g')back();return}
+ if(document.body.classList.contains('open'))return;
+ if(m==='g'){if(e.key==='ArrowRight')go(focus<0?nearestItem()+1:focus+1);else if(e.key==='ArrowLeft')go(focus<0?nearestItem()-1:focus-1)}
+ else if(m==='d'){if(e.key==='ArrowDown'||e.key==='PageDown')tScroll+=2;if(e.key==='ArrowUp'||e.key==='PageUp')tScroll-=2}});
+
+// ---------- project panel (deconstructed mode) ----------
+const modal=document.getElementById('modal');let openC=null;const v3=new THREE.Vector3();
+const rectOf=c=>{const b=new THREE.Box3().setFromObject(c.m);const pts=[[b.min.x,b.min.y,b.max.z],[b.max.x,b.max.y,b.max.z],[b.min.x,b.max.y,b.min.z],[b.max.x,b.min.y,b.min.z]].map(p=>v3.set(...p).project(C)).map(p=>[(p.x+1)/2*innerWidth,(1-p.y)/2*innerHeight]);
+ const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);return{l:Math.min(...xs),t:Math.min(...ys),w:Math.max(8,Math.max(...xs)-Math.min(...xs)),h:Math.max(8,Math.max(...ys)-Math.min(...ys))}};
+const setBox=(r,rad)=>{Object.assign(modal.style,{left:r.l+'px',top:r.t+'px',width:r.w+'px',height:r.h+'px',borderRadius:rad+'px'})};
+const full=()=>{const m=innerWidth<760?10:Math.max(24,innerWidth*.035);return{l:m,t:innerWidth<760?10:60,w:innerWidth-m*2,h:innerHeight-(innerWidth<760?20:120)}};
+const fill=(p,firstF)=>{document.getElementById('mt').textContent=p.t;document.getElementById('md').innerHTML=p.d.map(x=>`<p>${esc(x)}</p>`).join('');
+ document.getElementById('ml').innerHTML=p.l.map(([t,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)} ↗</a>`).join('');
+ document.getElementById('mc').textContent=catName[p.cat];document.getElementById('mm').textContent=p.m;
+ const fi=Math.max(0,p.media.findIndex(x=>x[0]===firstF)),order=p.media.slice(fi).concat(p.media.slice(0,fi));
+ document.getElementById('mr').innerHTML=order.length?order.map(([f,k,w,h])=>k==='i'?`<img src="media/${f}.webp" width="${w}" height="${h}" alt="${esc(p.t)}" loading="lazy">`
+  :k==='a'?`<video controls playsinline preload="none" poster="media/${f}p.webp" src="media/${f}.mp4" width="${w}" height="${h}"></video>`
+  :`<video muted loop playsinline autoplay preload="metadata" poster="media/${f}p.webp" src="media/${f}.mp4" width="${w}" height="${h}"></video>`).join(''):'<p class="empty">No media for this project.</p>';
+ document.getElementById('mr').scrollTop=0};
+const openFrom=(r)=>{modal.style.transition='none';modal.style.display='block';modal.classList.remove('full');setBox(r,6);modal.offsetWidth;modal.style.transition='';
+ document.body.classList.add('open');requestAnimationFrame(()=>{setBox(full(),10);modal.classList.add('full');document.getElementById('mx').focus()})};
+const openModal=c=>{openC=c;fill(c.p,c.f);tip.style.opacity=0;const r=rectOf(c);c.m.visible=false;openFrom(r)};
+const closeModal=()=>{if(!document.body.classList.contains('open'))return;const c=openC;modal.classList.remove('full');modal.querySelectorAll('video').forEach(v=>v.pause());
+ setTimeout(()=>{if(c)setBox(rectOf(c),6);else setBox({l:innerWidth/2-40,t:innerHeight/2-40,w:80,h:80},40);document.body.classList.remove('open')},reduce?0:180);
+ setTimeout(()=>{modal.style.display='none';if(c)c.m.visible=true;openC=null;document.getElementById('mr').innerHTML=''},reduce?0:780)};
+document.getElementById('mx').onclick=closeModal;
+document.getElementById('nav-about').onclick=()=>{openC=null;fill({t:'Engy El Shenawy',d:['Multimedia visual designer and creative technologist based in Berlin, working across experimental 3D animation, research into how images, simulations and data claim to show the truth, creative technology for civic participation, and visual identities for cultural projects.','Work with Federico Zurani has been shown at Ars Electronica, Fotomuseum Winterthur and the B3 Biennale.'],l:[['Instagram @engys.lab','https://www.instagram.com/engys.lab/']],cat:'motion',m:'Berlin',media:[]});
+ document.getElementById('mc').textContent='About';document.getElementById('mr').innerHTML='<p class="empty">Scroll the spiral to see the work.</p>';
+ openFrom({l:innerWidth/2-40,t:innerHeight/2-40,w:80,h:80})};
+
+// ---------- resize ----------
+const resize=()=>{R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;PM.uniforms.asp.value=C.aspect;const v=new THREE.Vector2();R.getDrawingBufferSize(v);rt.setSize(v.x,v.y);if(openC||document.body.classList.contains('open'))setBox(full(),10)};
+addEventListener('resize',resize);resize();
+
+// ---------- frame loop ----------
+const camG=new THREE.Vector3(),lookG=new THREE.Vector3(),camO=new THREE.Vector3(),lookO=new THREE.Vector3(),camD=new THREE.Vector3(),camP=new THREE.Vector3(),lookP=new THREE.Vector3();
+const tq=new THREE.Quaternion(),tq2=new THREE.Quaternion(),Lq=new THREE.Quaternion(),tv=new THREE.Vector3(),tv2=new THREE.Vector3(),eul=new THREE.Euler();
+const fogNear=[16,10],fogFar=[44,24];const AX=new THREE.Vector3(1,0,0);
+let t0=performance.now();
+const loop=now=>{const dt=Math.min(.05,(now-t0)/1000);t0=now;const T=now/1000;const k=reduce?1:1-Math.pow(.015,dt);
+ // mode progress
+ if(P!==tP){const d=dt/(reduce?.01:5.2);P=tP>P?Math.min(tP,P+d):Math.max(tP,P-d);if(P===tP)finished()}
+ const Pd=P;
+ // gallery camera
+ if(modeNow()==='g'){if(down||focus>=0)idle=0;else{idle+=dt;if(idle>6&&!reduce)tTh+=dt*.12/RAD}}
+ th+=(tTh-th)*k;yaw+=(tYaw-yaw)*k;dist+=(tDist-dist)*k;pitch+=(tPitch-pitch)*k;camY+=(tY-camY)*k;
+ const r0=RAD-dist;camG.set(Math.sin(th)*r0,camY,-Math.cos(th)*r0);lookG.set(Math.sin(th+yaw)*RAD,camY+Math.sin(pitch)*dist,-Math.cos(th+yaw)*RAD);
+ // overview above the hallway, like a model
+ const dirx=Math.sin(th),dirz=-Math.cos(th);camO.set(dirx*(RAD+46),78,dirz*(RAD+46));lookO.set(dirx*RAD*.25,-6,dirz*RAD*.25);
+ camD.set(0,0,innerWidth<760?16:12.5).applyQuaternion(rootQ);
+ if(Pd<=0){camP.copy(camG);lookP.copy(lookG)}
+ else if(Pd<.36){const s=ease(Pd/.36);camP.lerpVectors(camG,camO,s);lookP.lerpVectors(lookG,lookO,s)}
+ else if(Pd<.56){camP.copy(camO);lookP.copy(lookO);const s=(Pd-.36)/.2;camP.applyAxisAngle(UP,Math.sin(s*Math.PI)*.04)}
+ else{const s=ease((Pd-.56)/.44);camP.lerpVectors(camO,camD,s);tv.set(0,0,0);lookP.lerpVectors(lookO,tv,s)}
+ C.position.copy(camP);C.lookAt(lookP);
+ if(Pd===0)C.rotateZ(Math.max(-.25,Math.min(.25,(tTh-th)*RAD*.06*W))+Math.sin(now*.0004)*.03*W);
+ zf+=(1+Z*3-zf)*k;const fovG=2*Math.atan(Math.tan((baseFov()+W*24)*Math.PI/360)/zf)*360/Math.PI,fovO=50;C.fov=Pd<.36?fovG+(fovO-fovG)*ease(Pd/.36):Pd<.56?fovO:fovO+(42-fovO)*ease((Pd-.56)/.44);C.updateProjectionMatrix();
+ // world look
+ S.background.copy(BG_G).lerp(BG_D,smooth(.4,.8,Pd));
+ const bump=Math.min(1,Math.sin(Math.PI*Pd)*4);S.fog.color.copy(S.background);
+ S.fog.near=(Pd<.5?fogNear[0]:fogNear[1])+bump*1200;S.fog.far=(Pd<.5?fogFar[0]:fogFar[1])+bump*1600;
+ ceilM.opacity=1-smooth(.0,.18,Pd);lightM.opacity=ceilM.opacity;ceil.visible=lr.visible=ceilM.opacity>.01;
+ const hallO=1-smooth(.52,.74,Pd);hallMats.forEach(m=>m.opacity=hallO);hall.visible=hallO>.01;
+ const decoO=1-smooth(.3,.46,Pd);frameM.opacity=decoO;glowM.opacity=decoO;shadowM.opacity=decoO;deco.visible=decoO>.01;
+ panels.forEach(m=>{m.material.opacity=decoO;m.visible=decoO>.01});
+ const sp=smooth(.72,1,Pd);gridM.opacity=sp;blob.visible=sp>.01;blob.scale.setScalar(.001+sp);blob.rotation.y+=dt*.15;blob.rotation.x=Math.sin(T*.2)*.2;blobU.t.value=reduce?0:T;blobU.amp.value=.18+ZG*.3;
+ // decon dynamics
+ if(Pd===1&&!down&&!document.body.classList.contains('open')&&!reduce&&!hov)tScroll+=dt*.12;
+ tScroll=((tScroll%span)+span)%span;let ds=tScroll-scroll;if(ds>span/2)scroll+=span;if(ds<-span/2)scroll-=span;
+ scroll+=(tScroll-scroll)*k;spin+=(tSpin-spin)*k;ZG+=(tZG-ZG)*(reduce?1:1-Math.pow(.45,dt));transT+=dt;
+ grid.rotation.y=-scroll*ROT*.15+spin*.3+ROOT;
+ const lookTo=tv2.set(0,0,innerWidth<760?16:12.5);
+ CARDS.forEach(c=>{
+  const tp=reduce?1:ease(clamp01((transT-c.delay)/1.1));const f=transT<2?tp*.12:.2;
+  c.cur.a+=(c.ta-c.cur.a)*f;c.cur.y+=(c.ty-c.cur.y)*f;c.cur.r+=(c.tr-c.cur.r)*f;c.s+=(c.ts-c.s)*(reduce?1:.08);
+  let y=c.cur.y+scroll,a=c.cur.a+scroll*ROT+spin;if(y>span/2)y-=span;if(y<-span/2)y+=span;const r=c.cur.r;
+  let x=Math.sin(a)*r,z=Math.cos(a)*r;
+  // zero gravity: cards drift outward and upward, tumbling away
+  const zg=ZG,out=zg*c.zfar;const nx=Math.sin(a),nz=Math.cos(a);
+  x+=nx*out+Math.sin(T*.3+c.ph[0])*zg*1.5;z+=nz*out*.6+Math.sin(T*.25+c.ph[1])*zg*1.5;y+=zg*(c.ph[2]-2.5)*c.zfar*.25+Math.sin(T*.35+c.ph[2])*zg;
+  c.lz=z;
+  dummy.position.set(x,y,z);dummy.lookAt(lookTo.x*.3,y*.7,lookTo.z);dummy.rotateY(-Math.sin(a)*.22+c.tilt);dummy.rotateZ(c.tilt*.4);
+  if(zg>.001){dummy.rotateX(c.zspin.x*T*zg);dummy.rotateY(c.zspin.y*T*zg);dummy.rotateZ(c.zspin.z*T*zg)}
+  c.Dp.copy(dummy.position).applyQuaternion(rootQ);c.Dq.copy(rootQ).multiply(dummy.quaternion);
+  // blend between wall and spiral
+  const r0w=.3+c.stag*.14,r1w=r0w+.22,g0=.54+c.stag*.1,g1=g0+.32;
+  const rise=Pd===0?0:smooth(r0w,r1w,Pd),gat=Pd===0?0:smooth(g0,g1,Pd);
+  const m=c.m;
+  if(Pd===0){m.position.copy(c.Gp);m.quaternion.copy(c.Gq);const hs=c===hov?1.025:1;m.scale.set(c.Gs.x*hs,c.Gs.y*hs,1);m.morphTargetInfluences[0]=0}
+  else if(Pd===1){m.position.copy(c.Dp);m.quaternion.copy(c.Dq);const hs=c===hov?1.08:1;m.scale.copy(c.Ds).multiplyScalar(Math.max(.0001,c.s*hs));m.scale.z=1;m.morphTargetInfluences[0]=1}
+  else{tv.copy(c.Gp);tv.y+=rise*(16+c.stag*26);tv.x*=1-rise*.12;tv.z*=1-rise*.12;
+   m.position.lerpVectors(tv,c.Dp,gat);const sw=Math.sin(gat*Math.PI)*1.1;m.position.applyAxisAngle(UP,sw*(c.stag-.5));
+   Lq.copy(c.Gq).multiply(tq2.setFromAxisAngle(AX,-1.05+c.tilt));tq.copy(c.Gq).slerp(Lq,rise);tq.slerp(c.Dq,gat);m.quaternion.copy(tq);
+   m.scale.lerpVectors(c.Gs,tv.copy(c.Ds).multiplyScalar(Math.max(.0001,c.s)),gat);m.scale.z=1;m.morphTargetInfluences[0]=gat}
+  if(c.tex&&c.tex.isVideoTexture)c.tex.update()});
+ // render, with warp only in the gallery
+ const We=W*(1-smooth(0,.3,Pd));PM.uniforms.k.value=We*1.75;PM.uniforms.wv.value=We;PM.uniforms.ca.value=We*.07;PM.uniforms.tm.value=reduce?0:T;
+ if(We>.01){R.setRenderTarget(rt);R.render(S,C);R.setRenderTarget(null);R.render(PS,PC)}else R.render(S,C);
+ placeDot();requestAnimationFrame(loop)};
+(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>Promise.all(['500 70px Space Grotesk','600 30px Uncut Sans','400 32px Uncut Sans','500 86px Space Grotesk','400 24px Uncut Sans','400 20px Space Mono'].map(f=>document.fonts?document.fonts.load(f):0))).catch(()=>{}).then(()=>{buildPanels();requestAnimationFrame(loop)});
+}
+</script>
+
+</body>
+</html>
