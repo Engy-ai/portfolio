@@ -164,7 +164,7 @@ const rnd=(s=>()=>(s=(s*16807)%2147483647)/2147483647)(11);
 const tmEl=document.getElementById('time'),tmC=document.getElementById('timeC');const tick=()=>{try{const f=z=>new Intl.DateTimeFormat('en-GB',{timeZone:z,hour:'2-digit',minute:'2-digit'}).format(new Date());tmEl.textContent=f('Europe/Berlin');tmC.textContent=f('Africa/Cairo')}catch(e){}};tick();setInterval(tick,15000);
 
 // ---------- renderer, scene, warp pass ----------
-const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.outputEncoding=THREE.sRGBEncoding;
+const R=new THREE.WebGLRenderer({antialias:true,logarithmicDepthBuffer:true,precision:'highp'});R.setPixelRatio(Math.min(devicePixelRatio,2));R.outputEncoding=THREE.sRGBEncoding;
 document.getElementById('scene').appendChild(R.domElement);
 const S=new THREE.Scene();const BG_G=new THREE.Color(0xf1efea),BG_D=new THREE.Color(0xffffff);S.background=BG_G.clone();S.fog=new THREE.Fog(0xf1efea,16,44);
 const C=new THREE.PerspectiveCamera(60,1,.1,1500);
@@ -250,7 +250,8 @@ const blob=new THREE.Mesh(new THREE.IcosahedronGeometry(1.55,48),blobM);blob.vis
 
 // ---------- cards (one mesh per work, used in both modes) ----------
 const maskC=document.createElement('canvas');maskC.width=maskC.height=128;{const g=maskC.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,128,128);g.fillStyle='#fff';g.beginPath();if(g.roundRect)g.roundRect(0,0,128,128,7);else g.rect(0,0,128,128);g.fill()}
-const maskT=new THREE.CanvasTexture(maskC);
+const maskT=new THREE.CanvasTexture(maskC);let maskRound=true;
+const setMask=r=>{if(r===maskRound)return;maskRound=r;const g=maskC.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,128,128);g.fillStyle='#fff';g.beginPath();if(r&&g.roundRect)g.roundRect(0,0,128,128,7);else g.rect(0,0,128,128);g.fill();maskT.needsUpdate=true};setMask(false);
 const man=new THREE.LoadingManager();const bar=document.getElementById('bar'),pct=document.getElementById('pct');
 man.onProgress=(u,a,b)=>{bar.style.width=(a/b*100)+'%';pct.textContent=Math.round(a/b*100)};
 let ready=false;man.onLoad=()=>{ready=true;const l=document.getElementById('load');l.style.opacity=0;setTimeout(()=>l.remove(),800);document.getElementById('mode').disabled=false};
@@ -264,7 +265,7 @@ ITEMS.forEach((it,i)=>{if(it.kind!=='art')return;
  const thumb=TL.load('thumbs/'+it.f+'.webp');thumb.encoding=THREE.sRGBEncoding;thumb.anisotropy=4;
  const mat=new THREE.MeshBasicMaterial({map:thumb,alphaMap:maskT,alphaTest:.5,morphTargets:true,side:THREE.DoubleSide,toneMapped:false});
  const m=new THREE.Mesh(geo,mat);m.morphTargetInfluences=[0];S.add(m);
- place(dummy,it.a,.06,Y);
+ place(dummy,it.a,.075,Y);
  const c={i,it,p:it.p,f:it.f,k:it.k,m,thumb,state:'thumb',
   Gp:dummy.position.clone(),Gq:dummy.quaternion.clone(),Gs:new THREE.Vector3(it.wd,it.h,1),Ds:new THREE.Vector3(Wd,HHd,1),
   cur:{a:0,y:0,r:0},ta:0,ty:0,tr:0,ts:1,s:1,ph:[rnd()*7,rnd()*7,rnd()*7],sp:(rnd()-.5)*2,tilt:(rnd()-.5)*.35,delay:rnd(),stag:rnd(),
@@ -452,7 +453,7 @@ const loop=now=>{const dt=Math.min(.05,(now-t0)/1000);t0=now;const T=now/1000;co
  S.fog.near=(Pd<.5?fogNear[0]:fogNear[1])+bump*1200;S.fog.far=(Pd<.5?fogFar[0]:fogFar[1])+bump*1600;
  ceilM.opacity=1-smooth(.0,.18,Pd);lightM.opacity=ceilM.opacity;ceil.visible=lr.visible=ceilM.opacity>.01;
  const hallO=1-smooth(.52,.74,Pd);hallMats.forEach(m=>m.opacity=hallO);hall.visible=hallO>.01;
- const decoO=1-smooth(.3,.46,Pd);frameM.opacity=decoO;glowM.opacity=decoO;shadowM.opacity=decoO;deco.visible=decoO>.01;
+ const decoO=1-smooth(.3,.46,Pd);frameM.opacity=decoO;glowM.opacity=decoO;shadowM.opacity=decoO;setMask(decoO<.5);deco.visible=decoO>.01;
  panels.forEach(m=>{m.material.opacity=decoO;m.visible=decoO>.01});
  const sp=smooth(.72,1,Pd);gridM.opacity=sp;blob.visible=sp>.01;blob.scale.setScalar(.001+sp);blob.rotation.y+=dt*.15;blob.rotation.x=Math.sin(T*.2)*.2;blobU.t.value=reduce?0:T;blobU.amp.value=.18+ZG*.3;
  // decon dynamics
