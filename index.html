@@ -105,7 +105,7 @@ footer .hint{margin-left:auto;text-align:right}
 #load{position:fixed;inset:0;display:grid;place-items:center;background:#f1efea;z-index:9;transition:opacity .8s}
 #load div{width:220px;text-align:center}#load i{display:block;height:2px;background:#d6d1ca;margin-top:10px}#load b{display:block;height:100%;width:0;background:var(--red);transition:width .2s}
 #err{display:none;position:fixed;left:16px;top:90px;z-index:20;background:#fff;padding:8px 12px;border:1px solid var(--red);font-size:12px}
-@media(max-width:760px){#filters{top:auto;bottom:130px;right:auto;left:16px;transform:none;flex-direction:row;flex-wrap:wrap;gap:4px 14px;max-width:calc(100% - 32px)}#clock,footer .hint,#sub{display:none}#warpc{bottom:76px}#zoomc{bottom:114px}#info{bottom:164px}}
+@media(max-width:760px){footer{justify-content:flex-end}#filters{top:auto;bottom:130px;right:auto;left:16px;transform:none;flex-direction:row;flex-wrap:wrap;gap:4px 14px;max-width:calc(100% - 32px)}#clock,footer .hint,#sub{display:none}#warpc{bottom:76px}#zoomc{bottom:114px}#info{bottom:164px}}
 </style>
 <div id="filters" class="ui" role="group" aria-label="Categories"></div>
 <footer class="ui d-ui"><span>2026 © Engy El Shenawy</span><span class="hint">Scroll or drag to drift<br>through the work</span></footer>
@@ -356,13 +356,13 @@ const setCat=k=>{if(modeNow()==='g')fl.querySelectorAll('button').forEach(b=>b.s
 const setMap=(c,t)=>{c.m.material.map=t;c.m.material.needsUpdate=true};
 const toThumb=c=>{if(c.video){c.video.pause();c.video.removeAttribute('src');c.video.load();c.video=null}if(c.tex){c.tex.dispose();c.tex=null}setMap(c,c.thumb);c.state='thumb'};
 const toHi=c=>{toThumb(c);c.state='hi';TL2.load('media/'+c.f+(c.k==='i'?'.webp':'p.webp'),t=>{if(c.state!=='hi'){t.dispose();return}t.encoding=THREE.sRGBEncoding;t.anisotropy=8;c.tex=t;setMap(c,t)})};
-const toVid=(c,sound)=>{toThumb(c);c.state=sound?'sound':'vid';const v=document.createElement('video');v.muted=!sound;v.loop=!sound;v.playsInline=true;v.src='media/'+c.f+'.mp4';c.video=v;
+const toVid=(c,sound)=>{toThumb(c);c.state=sound?'sound':'vid';const v=document.createElement('video');v.muted=!sound;if(!sound){v.defaultMuted=true;v.setAttribute('muted','')}v.loop=!sound;v.playsInline=true;v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.preload='auto';v.src='media/'+c.f+'.mp4';c.video=v;
  v.play().then(()=>{if(c.video!==v)return;const t=new THREE.VideoTexture(v);t.encoding=THREE.sRGBEncoding;c.tex=t;setMap(c,t)}).catch(()=>{})};
 let soundC=null;const playSound=c=>{stopSound();soundC=c;toVid(c,true)};const stopSound=()=>{if(soundC){toThumb(soundC);soundC=null}};
 const texTick=()=>{if(!ready)return;
- if(P===0){CARDS.forEach(c=>{if(c===soundC)return;const d=Math.abs(nearest(th,c.it.a)-th)*RAD;const want=d<15&&(c.k==='v'||c.k==='g')?(reduce?'hi':'vid'):d<22?'hi':'thumb';
+ if(P===0){CARDS.forEach(c=>{if(c===soundC)return;const d=Math.abs(nearest(th+yaw,c.it.a)-th-yaw)*RAD;const want=d<16&&(c.k==='v'||c.k==='g')?'vid':d<24?'hi':'thumb';
   const w2=want==='hi'&&(c.k==='v'||c.k==='g')?'thumb':want;if(c.state!==w2){w2==='thumb'?toThumb(c):w2==='hi'?toHi(c):toVid(c)}})}
- else if(P===1){const front=reduce?[]:CARDS.filter(c=>c.k!=='i'&&c.k!=='a'&&c.s>.5&&c.lz>1&&Math.abs(c.Dp.y)<3.5&&ZG<.2).sort((a,b)=>b.lz-a.lz).slice(0,5);
+ else if(P===1){const front=CARDS.filter(c=>c.k!=='i'&&c.k!=='a'&&c.s>.5&&c.lz>1&&Math.abs(c.Dp.y)<3.5&&ZG<.2).sort((a,b)=>b.lz-a.lz).slice(0,5);
   CARDS.forEach(c=>{const w=front.includes(c)?'vid':'thumb';if(c.state!==w)w==='vid'?toVid(c):toThumb(c)})}
  else CARDS.forEach(c=>{if(c.state!=='thumb')toThumb(c)})};
 setInterval(texTick,400);
@@ -487,6 +487,7 @@ const loop=now=>{const dt=Math.min(.05,(now-t0)/1000);t0=now;const T=now/1000;co
  // render, with warp only in the gallery
  const We=W*(1-smooth(0,.3,Pd));PM.uniforms.k.value=We*1.75;PM.uniforms.wv.value=We;PM.uniforms.ca.value=We*.07;PM.uniforms.tm.value=reduce?0:T;
  if(We>.01){R.setRenderTarget(rt);R.render(S,C);R.setRenderTarget(null);R.render(PS,PC)}else R.render(S,C);
+ for(const c of CARDS){if(c.video&&c.tex&&c.tex.isVideoTexture&&c.video.readyState>=2&&!c.video.paused)c.tex.needsUpdate=true}
  placeDot();requestAnimationFrame(loop)};
 (document.fonts?document.fonts.ready:Promise.resolve()).then(()=>Promise.all(['500 70px Space Grotesk','600 30px Uncut Sans','400 32px Uncut Sans','500 86px Space Grotesk','400 24px Uncut Sans','400 20px Space Mono'].map(f=>document.fonts?document.fonts.load(f):0))).catch(()=>{}).then(()=>{buildPanels();requestAnimationFrame(loop)});
 }
