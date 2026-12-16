@@ -51,8 +51,8 @@ h1{font:500 clamp(24px,3vw,32px)/1 'Space Grotesk',system-ui,sans-serif;letter-s
 h1 span{color:var(--red)}
 #sub{position:fixed;left:clamp(12px,3vw,32px);bottom:calc(clamp(14px,3vw,30px) + 86px);margin:0;font-size:13px;line-height:1.45;z-index:3;pointer-events:none}
 #clock{color:var(--mute);margin-top:6px}#clock b{color:var(--ink);font-weight:600}
-.right{margin-left:auto;position:relative}
-#dnav{display:flex;gap:22px;white-space:nowrap}#dnav a,#dnav button{text-decoration:none;padding:10px 0}#dnav a:hover,#dnav button:hover{color:var(--red)}
+.right{margin-left:auto;position:relative;height:clamp(32px,3.4vw,40px);display:flex;align-items:center;margin-top:-2px}#dnav a,#dnav button{padding:0;line-height:1}
+#dnav{display:flex;align-items:center;gap:22px;white-space:nowrap}#dnav a,#dnav button{text-decoration:none;padding:10px 0}#dnav a:hover,#dnav button:hover{color:var(--red)}
 
 </style>
 <div id="scene"></div>
@@ -105,7 +105,7 @@ footer .hint{margin-left:auto;text-align:right}
 #load{position:fixed;inset:0;display:grid;place-items:center;background:#f1efea;z-index:9;transition:opacity .8s}
 #load div{width:220px;text-align:center}#load i{display:block;height:2px;background:#d6d1ca;margin-top:10px}#load b{display:block;height:100%;width:0;background:var(--red);transition:width .2s}
 #err{display:none;position:fixed;left:16px;top:90px;z-index:20;background:#fff;padding:8px 12px;border:1px solid var(--red);font-size:12px}
-@media(max-width:760px){#walk{left:clamp(12px,3vw,32px);justify-content:space-between;pointer-events:none}#walk .ptr{pointer-events:auto}footer{justify-content:flex-end}#filters{top:auto;bottom:130px;right:auto;left:16px;transform:none;flex-direction:row;flex-wrap:wrap;gap:4px 14px;max-width:calc(100% - 32px)}#clock,footer .hint,#sub{display:none}#warpc{bottom:76px}#zoomc{bottom:114px}#info{bottom:164px}}
+@media(max-width:760px){body[data-mode=g] header #dnav.d-ui{opacity:1!important;pointer-events:auto!important}#walk{left:clamp(12px,3vw,32px);justify-content:space-between;pointer-events:none}#walk .ptr{pointer-events:auto}footer{justify-content:flex-end}#filters{top:auto;bottom:130px;right:auto;left:16px;transform:none;flex-direction:row;flex-wrap:wrap;gap:4px 14px;max-width:calc(100% - 32px)}#clock,footer .hint,#sub{display:none}#warpc{bottom:76px}#zoomc{bottom:114px}#info{bottom:164px}}
 </style>
 <div id="filters" class="ui" role="group" aria-label="Categories"></div>
 <footer class="ui d-ui"><span>2026 © Engy El Shenawy</span><span class="hint">Scroll or drag to drift<br>through the work</span></footer>
@@ -180,8 +180,8 @@ const PM=new THREE.ShaderMaterial({uniforms:{t:{value:rt.texture},asp:{value:1},
   float r=texture2D(t,warp(vUv,k*(1.+ca))).r,g=texture2D(t,warp(vUv,k)).g,b=texture2D(t,warp(vUv,k*(1.-ca))).b;
   gl_FragColor=vec4(vec3(r,g,b)*(1.-r2*.35*k),1.);}`,depthTest:false,depthWrite:false});
 PS.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),PM));
-let W=.6;try{const sv=localStorage.getItem('engyWarp');if(sv!==null)W=+sv}catch(e){}
-const zIn=document.getElementById('zoom');let Z=0,zf=1;try{const zv=localStorage.getItem('engyLens');if(zv!==null)Z=+zv}catch(e){}zIn.value=Math.round(Z*100);
+const PHONE=innerWidth<760;let W=PHONE?0:.6;try{const sv=localStorage.getItem('engyWarp');if(sv!==null)W=+sv}catch(e){}
+const zIn=document.getElementById('zoom');let Z=PHONE?.5:0,zf=1;try{const zv=localStorage.getItem('engyLens');if(zv!==null)Z=+zv}catch(e){}zIn.value=Math.round(Z*100);
 zIn.addEventListener('input',()=>{Z=zIn.value/100;try{localStorage.setItem('engyLens',Z)}catch(e){}});
 const wIn=document.getElementById('warp');wIn.value=Math.round(W*100);
 wIn.addEventListener('input',()=>{W=wIn.value/100;try{localStorage.setItem('engyWarp',W)}catch(e){}});
@@ -417,7 +417,7 @@ const closeModal=()=>{if(!document.body.classList.contains('open'))return;const 
  setTimeout(()=>{modal.style.display='none';if(c)c.m.visible=true;openC=null;document.getElementById('mr').innerHTML=''},reduce?0:780)};
 document.getElementById('mx').onclick=closeModal;
 document.getElementById('nav-about').onclick=()=>{openC=null;fill({t:'Engy El Shenawy',d:['Multimedia visual designer and creative technologist based in Berlin, working across experimental 3D animation, research into how images, simulations and data claim to show the truth, creative technology for civic participation, and visual identities for cultural projects.','Work with Federico Zurani has been shown at Ars Electronica, Fotomuseum Winterthur and the B3 Biennale.'],l:[['Instagram @engys.lab','https://www.instagram.com/engys.lab/']],cat:'motion',m:'Berlin',media:[]});
- document.getElementById('mc').textContent='About';document.getElementById('mr').innerHTML='<p class="empty">Scroll the spiral to see the work.</p>';
+ document.getElementById('mc').textContent='About';document.getElementById('mr').innerHTML='<p class="empty">'+(modeNow()==='g'?'Walk along the walls to see the work.':'Scroll the spiral to see the work.')+'</p>';
  openFrom({l:innerWidth/2-40,t:innerHeight/2-40,w:80,h:80})};
 
 // ---------- resize ----------
