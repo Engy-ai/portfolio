@@ -446,7 +446,7 @@ const loop=now=>{const dt=Math.min(.05,(now-t0)/1000);t0=now;const T=now/1000;co
  else{const s=ease((Pd-.56)/.44);camP.lerpVectors(camO,camD,s);tv.set(0,0,0);lookP.lerpVectors(lookO,tv,s)}
  C.position.copy(camP);C.lookAt(lookP);
  if(Pd===0)C.rotateZ(Math.max(-.25,Math.min(.25,(tTh-th)*RAD*.06*W))+Math.sin(now*.0004)*.03*W);
- zf+=(1+Z*3-zf)*k;const fovG=2*Math.atan(Math.tan((baseFov()+W*24)*Math.PI/360)/zf)*360/Math.PI,fovO=50;C.fov=Pd<.36?fovG+(fovO-fovG)*ease(Pd/.36):Pd<.56?fovO:fovO+(42-fovO)*ease((Pd-.56)/.44);C.updateProjectionMatrix();
+ const ph=innerWidth<760;zf+=((ph?1.6:1)+Z*(ph?5.5:3)-zf)*k;const fovG=2*Math.atan(Math.tan((baseFov()+W*24)*Math.PI/360)/zf)*360/Math.PI,fovO=50;C.fov=Pd<.36?fovG+(fovO-fovG)*ease(Pd/.36):Pd<.56?fovO:fovO+(42-fovO)*ease((Pd-.56)/.44);C.updateProjectionMatrix();
  // world look
  S.background.copy(BG_G).lerp(BG_D,smooth(.4,.8,Pd));
  const bump=Math.min(1,Math.sin(Math.PI*Pd)*4);S.fog.color.copy(S.background);
