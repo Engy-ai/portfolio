@@ -333,7 +333,7 @@ const placeDot=()=>{const r=modeI.getBoundingClientRect();modeDot.style.left=r.l
 modeB.onclick=()=>{if(P!==tP)return;closeModal();back();tip.style.opacity=0;
  if(tP===0){ROOT=Math.PI-th;rootQ.setFromAxisAngle(UP,ROOT);tP=1}else{tP=0}AUD.sfx(tP?'decon':'recon');
  setMode('t');modeB.disabled=true};
-const finished=()=>{modeB.disabled=false;if(tP===1){fl.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.k===FILTER));setMode('d');modeL.textContent='Reconstruct';h1b.textContent='deconstructed'}else{setMode('g');modeL.textContent='Deconstruct';h1b.textContent=''}};
+const finished=()=>{modeB.disabled=false;if(tP===1){fl.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.k===FILTER));setMode('d');modeL.textContent='Reconstruct';h1b.textContent=''}else{setMode('g');modeL.textContent='Deconstruct';h1b.textContent=''}};
 
 // ---------- gallery walking ----------
 const YAW=-4.6/RAD;let yaw=YAW,tYaw=YAW;let th=ITEMS[0].a+.7/RAD-YAW,tTh=th,dist=5.3,tDist=5.3,pitch=0,tPitch=0,camY=1.7,tY=1.7;let NEAR=5.3;let focus=-1;
